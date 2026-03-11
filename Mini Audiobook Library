@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
+
+void main() => runApp(AudiobookLibraryApp());
+
+class AudiobookLibraryApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Mini Audiobook Library',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: BookListScreen(),
+    );
+  }
+}
+
+class Book {
+  final String title;
+  final String author;
+  final String url; 
+
+  Book({required this.title, required this.author, required this.url});
+}
+
+class BookListScreen extends StatefulWidget {
+  @override
+  _BookListScreenState createState() => _BookListScreenState();
+}
+
+class _BookListScreenState extends State<BookListScreen> {
+  final List<Book> books = [
+    Book(
+      title: 'The Adventures of Sherlock Holmes',
+      author: 'Arthur Conan Doyle',
+      url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+    ),
+    Book(
+      title: 'Pride and Prejudice',
+      author: 'Jane Austen',
+      url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+    ),
+  ];
+
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  Book? _currentBook;
+  bool _isPlaying = false;
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  void _playBook(Book book) async {
+    if (_currentBook != null && _currentBook != book) {
+      await _audioPlayer.stop();
+    }
+    int result = await _audioPlayer.play(book.url);
+    if (result == 1) {
+      setState(() {
+        _currentBook = book;
+        _isPlaying = true;
+      });
+    }
+  }
+
+  void _pause() async {
+    int result = await _audioPlayer.pause();
+    if (result == 1) {
+      setState(() {
+        _isPlaying = false;
+      });
+    }
+  }
+
+  void _resume() async {
+    int result = await _audioPlayer.resume();
+    if (result == 1) {
+      setState(() {
+        _isPlaying = true;
+      });
+    }
+  }
+
+  void _stop() async {
+    int result = await _audioPlayer.stop();
+    if (result == 1) {
+      setState(() {
+        _isPlaying = false;
+        _currentBook = null;
+      });
+    }
+  }
+
+  Widget _buildControlButtons() {
+    if (_isPlaying) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(icon: Icon(Icons.pause), onPressed: _pause),
+          IconButton(icon: Icon(Icons.stop), onPressed: _stop),
+        ],
+      );
+    } else {
+      return IconButton(icon: Icon(Icons.play_arrow), onPressed: () {
+        if (_currentBook != null) {
+          _resume();
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Audiobook Library'),
+      ),
+      body: ListView.builder(
+        itemCount: books.length,
+        itemBuilder: (context, index) {
+          final book = books[index];
+          bool isCurrent = book == _currentBook;
+          return ListTile(
+            title: Text(book.title),
+            subtitle: Text('by ${book.author}'),
+            trailing: ElevatedButton(
+              child: Text(isCurrent && _isPlaying ? 'Pause' : 'Play'),
+              onPressed: () {
+                if (isCurrent && _isPlaying) {
+                  _pause();
+                } else {
+                  _playBook(book);
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
